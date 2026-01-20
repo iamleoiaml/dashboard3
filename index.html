@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>매출 분석 센터 - 월별 대시보드</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f8fafc;
+        }
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 100%;
+        }
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <header class="bg-white/90 backdrop-blur-sm border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-orange-600 rounded flex items-center justify-center shadow-lg shadow-orange-100">
+                    <i data-lucide="bar-chart-3" class="text-white w-5 h-5"></i>
+                </div>
+                <h1 class="text-xl font-bold text-slate-900 tracking-tight">매출 분석 센터</h1>
+            </div>
+            <label class="cursor-pointer bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-all shadow-sm active:scale-95 flex items-center gap-2">
+                <i data-lucide="upload" class="w-4 h-4"></i> 데이터 업로드 (CSV)
+                <input type="file" id="csvUpload" accept=".csv" class="hidden">
+            </label>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl mx-auto px-4 py-10 w-full space-y-10">
+        <section class="space-y-2">
+            <h2 class="text-3xl font-extrabold text-slate-900">월별 매출 대시보드</h2>
+            <p class="text-slate-600 max-w-2xl leading-relaxed">
+                비즈니스의 성장 흐름과 시기별 매출 변화를 실시간으로 분석합니다.
+            </p>
+        </section>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                <p class="text-sm font-semibold text-slate-500 mb-1">총 연간 매출액</p>
+                <h3 id="statTotal" class="text-2xl font-bold text-slate-900">0원</h3>
+                <div class="mt-2 flex items-center text-xs font-bold text-emerald-600">
+                    <i data-lucide="trending-up" class="w-3 h-3 mr-1"></i>
+                    <span id="statCount">데이터 분석 대기 중</span>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                <p class="text-sm font-semibold text-slate-500 mb-1">월 평균 매출액</p>
+                <h3 id="statAvg" class="text-2xl font-bold text-slate-900">0원</h3>
+                <p class="mt-2 text-xs text-slate-400">전체 기간 평균</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl border border-orange-200 shadow-sm ring-2 ring-orange-50">
+                <p class="text-sm font-semibold text-slate-500 mb-1">최고 실적 월</p>
+                <h3 id="statBestMonth" class="text-2xl font-bold text-orange-600">-</h3>
+                <p id="statBestValue" class="mt-2 text-xs text-slate-500">매출액: 0원</p>
+            </div>
+        </div>
+
+        <!-- Charts Card -->
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+            <h2 class="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
+                <i data-lucide="line-chart" class="text-orange-500 w-5 h-5"></i> 월별 매출 추이
+            </h2>
+            <div class="chart-container">
+                <canvas id="mainChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Table Card -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+                <h2 class="text-lg font-bold text-slate-900">데이터 상세 리포트</h2>
+                <span id="tableMonthCount" class="text-xs font-bold text-orange-700 bg-orange-100 px-2 py-1 rounded">0개월</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-50 text-slate-500 text-xs uppercase font-bold tracking-wider">
+                        <tr>
+                            <th class="px-6 py-4 border-b">분석 월</th>
+                            <th class="px-6 py-4 border-b text-right">매출액 (원)</th>
+                            <th class="px-6 py-4 border-b text-center">전월 대비</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-100">
+                        <!-- Rows will be injected here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-8">
+        <div class="max-w-7xl mx-auto px-4 text-center text-slate-400 text-sm">
+            &copy; <span id="year"></span> Sales Insight Dashboard Pro.
+        </div>
+    </footer>
+
+    <script>
+        // --- Data Logic ---
+        const DEFAULT_CSV = `월,제품,매출액
+1월,A상품,10412017
+1월,B상품,8732044
+1월,C상품,5587769
+2월,A상품,11992044
+2월,B상품,8213216
+2월,C상품,5475449
+3월,A상품,11705158
+3월,B상품,10335255
+3월,C상품,6549831
+4월,A상품,14499274
+4월,B상품,9438980
+4월,C상품,7614114
+5월,A상품,15997327
+5월,B상품,10602762
+5월,C상품,7022737
+6월,A상품,15061828
+6월,B상품,11587832
+6월,C상품,8079808
+7월,A상품,16926435
+7월,B상품,12332623
+7월,C상품,8771939
+8월,A상품,16924873
+8월,B상품,13111307
+8월,C상품,8876244
+9월,A상품,19150254
+9월,B상품,15316439
+9월,C상품,9079769
+10월,A상품,20458076
+10월,B상품,15582788
+10월,C상품,9274758
+11월,A상품,21942012
+11월,B상품,15048428
+11월,C상품,9805730
+12월,A상품,24585371
+12월,B상품,18495698
+12월,C상품,11975744`;
+
+        let currentChart = null;
+
+        function formatNumber(num) {
+            return new Intl.NumberFormat('ko-KR').format(num);
+        }
+
+        function parseCSV(csvText) {
+            const lines = csvText.trim().split('\n');
+            const aggregate = {};
+            const rawCount = lines.length - 1;
+
+            for (let i = 1; i < lines.length; i++) {
+                const [month, product, amountStr] = lines[i].split(',');
+                if (!month || !amountStr) continue;
+                
+                const amount = parseInt(amountStr.trim(), 10) || 0;
+                if (!aggregate[month]) {
+                    aggregate[month] = { month, total: 0 };
+                }
+                aggregate[month].total += amount;
+            }
+
+            const sorted = Object.values(aggregate).sort((a, b) => {
+                const mA = parseInt(a.month.replace('월', ''));
+                const mB = parseInt(b.month.replace('월', ''));
+                return mA - mB;
+            });
+
+            return { data: sorted, rawCount };
+        }
+
+        function updateDashboard(csvText) {
+            const { data, rawCount } = parseCSV(csvText);
+            if (data.length === 0) return;
+
+            // Stats
+            const total = data.reduce((acc, curr) => acc + curr.total, 0);
+            const avg = total / data.length;
+            const best = [...data].sort((a, b) => b.total - a.total)[0];
+
+            document.getElementById('statTotal').innerText = formatNumber(total) + '원';
+            document.getElementById('statAvg').innerText = formatNumber(Math.round(avg)) + '원';
+            document.getElementById('statBestMonth').innerText = best.month;
+            document.getElementById('statBestValue').innerText = '매출액: ' + formatNumber(best.total) + '원';
+            document.getElementById('statCount').innerText = `누적 ${formatNumber(rawCount)}개 트랜잭션 분석`;
+            document.getElementById('tableMonthCount').innerText = `${data.length}개월 분석됨`;
+
+            // Table
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            data.forEach((item, idx) => {
+                const prev = idx > 0 ? data[idx-1].total : null;
+                const growth = prev ? ((item.total - prev) / prev * 100).toFixed(1) : null;
+                
+                let growthHTML = '<span class="text-slate-300">-</span>';
+                if (growth !== null) {
+                    const isUp = parseFloat(growth) >= 0;
+                    const color = isUp ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700';
+                    growthHTML = `<span class="px-2 py-0.5 rounded text-xs font-bold ${color}">${isUp ? '↑' : '↓'} ${Math.abs(growth)}%</span>`;
+                }
+
+                const row = `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4 text-sm font-semibold text-slate-900">${item.month}</td>
+                        <td class="px-6 py-4 text-sm font-mono text-right text-slate-700">${formatNumber(item.total)}원</td>
+                        <td class="px-6 py-4 text-sm text-center">${growthHTML}</td>
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('beforeend', row);
+            });
+
+            // Chart
+            renderChart(data);
+        }
+
+        function renderChart(data) {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            
+            if (currentChart) currentChart.destroy();
+
+            currentChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.map(d => d.month),
+                    datasets: [{
+                        label: '월별 매출액 (원)',
+                        data: data.map(d => d.total),
+                        backgroundColor: '#fb923c',
+                        hoverBackgroundColor: '#ea580c',
+                        borderRadius: 8,
+                        barPercentage: 0.6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => ` 매출액: ${formatNumber(ctx.raw)}원`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: (v) => `${(v/1000000).toFixed(0)}M`
+                            },
+                            grid: { color: '#f1f5f9' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- Init ---
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            document.getElementById('year').innerText = new Date().getFullYear();
+            
+            // Initial Load
+            updateDashboard(DEFAULT_CSV);
+
+            // File Upload
+            document.getElementById('csvUpload').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (event) => updateDashboard(event.target.result);
+                reader.readAsText(file);
+            });
+        });
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+// This file is disabled in favor of a standalone index.html solution.
